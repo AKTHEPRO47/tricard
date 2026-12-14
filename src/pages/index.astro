@@ -1,0 +1,285 @@
+---
+import "@fontsource-variable/inter-tight/index.css";
+import {
+  Layers,
+  ArrowLeftRight,
+  LayoutDashboard,
+  ChevronDown,
+  Settings2,
+  Plus,
+  Upload,
+  Download,
+  Files,
+  Ellipsis,
+  Eye,
+  Banknote,
+  Wallet,
+  ChartNoAxesCombined,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  X,
+  SlidersHorizontal,
+  ScanLine,
+  ArrowUpRight,
+  Pause,
+  Play,
+  LockKeyhole,
+} from "@lucide/astro";
+import Dialogs from "../components/Dialogs.astro";
+import "../design.css";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#090909" />
+    <title>Tricard — Collection vault</title>
+    <link rel="icon" href="/mark.svg" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <a class="brand" href="#overview">
+          <img width="36" height="36" src="/mark.svg" alt="" />
+          Tricard
+        </a>
+        <nav aria-label="Main">
+          <a href="#overview" aria-current="page">
+            <LayoutDashboard />
+            Overview
+          </a>
+          <a href="#inventory">
+            <Layers />
+            Inventory
+          </a>
+          <a href="#trades">
+            <ArrowLeftRight />
+            Trades
+          </a>
+        </nav>
+        <div class="tools">
+          <button id="currency" title="Switch display currency"></button>
+          <button class="icon" id="settings" aria-label="Portfolio settings">
+            <Settings2 />
+          </button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section id="overview">
+        <div class="wrap hero">
+          <div class="summary">
+            <div class="eyebrow">
+              <i></i>Collection value
+              <button
+                class="naked"
+                id="privacy"
+                aria-label="Hide values"
+                aria-pressed="false"
+              >
+                <Eye />
+              </button>
+            </div>
+            <h1 id="total" class="amount">
+              S$0.00
+            </h1>
+            <div class="counts">
+              <Layers />
+              <span id="count"></span>
+              <span class="sep"></span>
+              <ScanLine />
+              <span id="graded"></span>
+            </div>
+            <div class="actions">
+              <button class="primary" id="add">
+                <Plus />
+                Add card
+              </button>
+              <button id="restore">
+                <Upload />
+                Import
+              </button>
+            </div>
+            <input
+              id="restoreFile"
+              type="file"
+              accept="application/json"
+              hidden
+            />
+          </div>
+          <div class="gallery">
+            <div id="vault" aria-label="Card showcase" tabindex="0">
+              <div class="halo"></div>
+              <div class="orbit"></div>
+              <div id="deck"></div>
+            </div>
+            <div class="controls">
+              <button id="prev" aria-label="Previous card">
+                <ChevronLeft />
+              </button>
+              <button class="naked" id="inspect">
+                <span id="caption"></span>
+                <ArrowUpRight />
+              </button>
+              <button id="next" aria-label="Next card">
+                <ChevronRight />
+              </button>
+              <button id="motion" aria-label="Pause motion" class="naked">
+                <Pause />
+                <Play />
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div class="wrap">
+        <section class="metrics" aria-label="Portfolio estimates">
+          {[
+            [Banknote, "Liquidation value", "liquid", "discountLabel"],
+            [Wallet, "Net worth", "nw", "nwLabel"],
+            [ChartNoAxesCombined, "Unrealized P&L", "pnl", "costCoverage"],
+          ].map(([Icon, label, id, description]) => (
+            <button data-analysis class="metric">
+              <span>
+                <Icon />
+                {label}
+                <ArrowUpRight />
+              </span>
+              <strong class="amount" id={id}></strong>
+              <small id={description}>
+                {id === "nw" ? "Includes cash and debt" : ""}
+              </small>
+            </button>
+          ))}
+        </section>
+        <section id="inventory" class="listing">
+          <div class="heading">
+            <h2>
+              Inventory <span id="inventoryCount"></span>
+            </h2>
+            <div class="filters">
+              <label class="search">
+                <Search />
+                <input
+                  type="search"
+                  id="search"
+                  placeholder="Search cards or certs"
+                  aria-label="Search cards or certs"
+                />
+              </label>
+              <label class="sort">
+                <SlidersHorizontal />
+                <select id="sort" aria-label="Sort inventory">
+                  <option value="value">Highest value</option>
+                  <option value="name">Card name</option>
+                  <option value="grade">Grade</option>
+                </select>
+                <ChevronDown />
+              </label>
+              <details>
+                <summary aria-label="Export and backup">
+                  <Ellipsis />
+                </summary>
+                <div class="menu">
+                  <button id="backup">
+                    <Files />
+                    Backup JSON
+                  </button>
+                  <button id="export">
+                    <Download />
+                    Export CSV
+                  </button>
+                </div>
+              </details>
+            </div>
+          </div>
+          <small id="refreshStatus" role="status"></small>
+          <div class="tablewrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Card / Set</th>
+                  <th>Grade</th>
+                  <th>Cert</th>
+                  <th>Value</th>
+                  <th>Cost</th>
+                  <th>Pricing</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+            <div id="empty">
+              <Layers />
+              <h3></h3>
+              <button id="quickAdd" class="naked">
+                <Plus />
+                Add a card
+              </button>
+            </div>
+          </div>
+        </section>
+        <section id="trades" class="listing">
+          <div class="heading">
+            <h2>Trade journal</h2>
+            <button id="tradeAdd">
+              <Plus />
+              Record trade
+            </button>
+          </div>
+          <div class="tablewrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Trade</th>
+                  <th>Outgoing</th>
+                  <th>Incoming</th>
+                  <th>Estimated P&amp;L</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="tradeRows"></tbody>
+            </table>
+          </div>
+        </section>
+        <footer>
+          <span>
+            <LockKeyhole />
+            Saved in this browser
+          </span>
+          <span id="fxStatus"></span>
+        </footer>
+      </div>
+    </main>
+    <dialog id="analysis">
+      <h2>Portfolio breakdown</h2>
+      <h3>Allocation by card</h3>
+      <div id="risk"></div>
+      <h3>Liquidation estimate</h3>
+      <label for="discount" id="discountValue"></label>
+      <input id="discount" type="range" min="0" max="60" />
+      <p id="scenario"></p>
+      <small>
+        Excludes fees and taxes. P&amp;L includes cards with recorded costs.
+      </small>
+    </dialog>
+    <dialog id="viewer">
+      <h2 id="viewerTitle">Card details</h2>
+      <div id="focusCard"></div>
+      <div id="detail"></div>
+    </dialog>
+    <Dialogs />
+    <template id="closeTemplate">
+      <button type="button" class="icon close" aria-label="Close">
+        <X />
+      </button>
+    </template>
+    <script>
+      import "../app.js";
+    </script>
+  </body>
+</html>

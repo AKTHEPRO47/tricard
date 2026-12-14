@@ -14,4 +14,6 @@ CardOS receives the grader and certificate number. Estimates come from its Card 
 
 ## Development
 
-Use Node 24. Run npm test for offline tests. For local development, put the two pricing secrets in an ignored .dev.vars file and run npx wrangler@4 pages dev site. Run npm run deploy on Linux with both Cloudflare environment variables to deploy from the repository root. Only site/ is published.
+Use Node 24 and run `npm ci`. Run `npm run dev` for Astro development and `npm test` for offline checks. To test pricing locally, put both pricing secrets in an ignored .dev.vars file, run `npm run build`, and start `npx wrangler@4 pages dev dist`. Run `npm run deploy` on Linux with both Cloudflare environment variables for a production deployment. Only dist/ is published.
+
+The gallery uses CSS 3D transforms, pointer tilt and swipe navigation. Its three original illustrations appear only in an empty vault. Add a photo for a custom card face. The gallery honors reduced motion preferences.

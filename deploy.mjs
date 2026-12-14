@@ -52,7 +52,7 @@ const result = spawnSync(
     "wrangler@4",
     "pages",
     "deploy",
-    "site",
+    "dist",
     "--project-name",
     details.name,
     "--branch",

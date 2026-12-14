@@ -1,0 +1,106 @@
+<dialog id="editor">
+  <form id="cardForm">
+    <h2 id="editorTitle">Add card</h2>
+    <div class="panel lookup">
+      <label for="grader">Grader</label>
+      <select id="grader">
+        <option>PSA</option>
+        <option>CGC</option>
+        <option>BGS</option>
+      </select>
+      <label for="cert">Certification number</label>
+      <input
+        id="cert"
+        placeholder="Enter or paste a cert number"
+        name="cert"
+        autofocus
+        inputmode="numeric"
+        autocomplete="off"
+      />
+      <div class="toolbar">
+        <button type="button" id="lookupCert">
+          Check price
+        </button>
+      </div>
+      <div id="pricingUnlock" hidden>
+        <label for="pricingKey">Pricing access key</label>
+        <input id="pricingKey" type="password" autocomplete="off" />
+        <div class="toolbar">
+          <button type="button" id="unlockPricing">
+            Unlock and look up
+          </button>
+        </div>
+      </div>
+      <p class="note" id="pricingStatus" role="status"></p>
+    </div>
+    <label>Card name</label>
+    <input name="name" required />
+    <label>Set / variant</label>
+    <input name="set" />
+    <label>Grade / condition</label>
+    <input name="grade" required />
+    <label>Market value (SGD)</label>
+    <input name="value" type="number" min="0" step=".01" required />
+    <label>Purchase cost (SGD, optional)</label>
+    <input name="cost" type="number" min="0" step=".01" />
+    <label>Source / valuation notes</label>
+    <input name="source" />
+    <label>Valuation date</label>
+    <input name="date" type="date" />
+    <label>Card photo (optional)</label>
+    <input id="photo" type="file" accept="image/*" />
+    <img id="photoPreview" alt="Card photo" />
+    <p class="note">Photos stay in this browser.</p>
+    <div class="toolbar">
+      <button class="primary" type="submit">
+        Save card
+      </button>
+      <button type="button" id="cancel">
+        Cancel
+      </button>
+    </div>
+  </form>
+</dialog>
+<dialog id="prefs">
+  <form id="prefsForm">
+    <h2>Portfolio settings</h2>
+    <label>Bank SGD</label>
+    <input name="bank" type="number" min="0" step=".01" required />
+    <label>Cash SGD</label>
+    <input name="cash" type="number" min="0" step=".01" required />
+    <label>Debt SGD</label>
+    <input name="debt" type="number" min="0" step=".01" required />
+    <label>
+      <input type="checkbox" id="autoFx" style="width: auto" /> Use daily
+      exchange rate
+    </label>
+    <label>SGD per USD</label>
+    <input name="fx" type="number" min=".01" step="any" required />
+    <div class="toolbar">
+      <button class="primary">Save settings</button>
+      <button type="button" id="closePrefs">
+        Cancel
+      </button>
+    </div>
+  </form>
+</dialog>
+<dialog id="tradeDialog">
+  <form id="tradeForm">
+    <h2>Record trade</h2>
+    <label>Description</label>
+    <input name="label" required />
+    <label>Date</label>
+    <input name="date" type="date" required />
+    <label>Outgoing estimated value SGD (including cash)</label>
+    <input name="outgoing" type="number" min="0" step=".01" required />
+    <label>Incoming estimated value SGD</label>
+    <input name="incoming" type="number" min="0" step=".01" required />
+    <p class="note">Journal only; no changes to net worth or inventory.</p>
+    <div class="toolbar">
+      <button class="primary">Save trade</button>
+      <button type="button" id="tradeCancel">
+        Cancel
+      </button>
+    </div>
+  </form>
+</dialog>

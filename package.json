@@ -3,7 +3,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --check site/app.js && node --test tests/*.test.js",
-    "deploy": "npm test && node deploy.mjs"
+    "test": "node --check src/app.js && node --test tests/*.test.js",
+    "deploy": "npm test && npm run build && node deploy.mjs",
+    "build": "astro build",
+    "dev": "astro dev"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter-tight": "5.3.1",
+    "@lucide/astro": "1.91.0",
+    "astro": "7.5.1"
   }
 }

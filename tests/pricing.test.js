@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker from "../site/_worker.js";
-import { asSGD, validPricing } from "../site/pricing.js";
+import worker from "../public/_worker.js";
+import { asSGD, validPricing } from "../src/pricing.js";
 
 const origin = "https://tricard.neilaryankota.com";
 const env = {

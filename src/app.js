@@ -1,3 +1,4 @@
+import { gallery } from "./gallery.js";
 import { asSGD, bindPricing, validPricing } from "./pricing.js";
 const $ = (id) => document.getElementById(id),
   uid = () =>
@@ -19,8 +20,8 @@ try {
 } catch {}
 let selected = 0,
   editing = null,
-  photo = "",
-  sceneUpdate = () => fallback();
+  photo = "";
+const show = gallery(() => state.cards, select);
 const save = () => {
     try {
       localStorage.setItem("tricard-v1", JSON.stringify(state));
@@ -53,18 +54,34 @@ function render() {
     known = state.cards.filter((c) => c.cost !== null),
     cost = known.reduce((a, c) => a + c.cost, 0),
     kv = known.reduce((a, c) => a + c.value, 0);
-  $("total").textContent = money(total);
+  const [whole, cents] = new Intl.NumberFormat("en-SG", {
+    style: "currency",
+    currency: state.currency,
+    minimumFractionDigits: 2,
+  })
+    .format(state.currency === "USD" ? total / state.fx : total)
+    .split(".");
+  $("total").classList.toggle("compact", whole.length > 6);
+  $("total").classList.toggle("long", whole.length > 9);
+  $("total").innerHTML = whole + "<span>." + cents + "</span>";
+  $("count").textContent =
+    state.cards.length + (state.cards.length === 1 ? " card" : " cards");
+  $("graded").textContent =
+    state.cards.filter((c) => /^(PSA|BGS|CGC|SGC|TAG)\b/i.test(c.grade))
+      .length + " graded";
+  $("inventoryCount").textContent = state.cards.length;
+  $("discountValue").textContent = state.discount + "% below market value";
+  show(selected);
   $("liquid").textContent = money(total * (1 - state.discount / 100));
   $("nw").textContent = money(total + state.bank + state.cash - state.debt);
   $("pnl").textContent = known.length ? money(kv - cost) : "—";
   $("costCoverage").textContent =
     `${known.length}/${state.cards.length} cards have cost data`;
   $("discount").value = state.discount;
-  $("discountLabel").textContent = `${state.discount}% hypothetical haircut`;
+  $("discountLabel").textContent = `${state.discount}% below market value`;
   $("scenario").textContent =
     `Cash + discounted cards − debt: ${money(total * (1 - state.discount / 100) + state.bank + state.cash - state.debt)}`;
-  $("currency").textContent =
-    `Display ${state.currency === "SGD" ? "USD" : "SGD"}`;
+  $("currency").textContent = state.currency + " ⇄";
   const groups = Object.create(null);
   for (const c of state.cards) groups[c.name] = (groups[c.name] || 0) + c.value;
   $("risk").innerHTML =
@@ -91,6 +108,11 @@ function renderRows() {
       ? b.value - a.value
       : String(a[sort]).localeCompare(String(b[sort])),
   );
+  $("empty").hidden = cards.length > 0;
+  $("empty").querySelector("h3").textContent = state.cards.length
+    ? "No matching cards"
+    : "Your inventory is empty";
+  $("quickAdd").hidden = Boolean(state.cards.length);
   $("rows").innerHTML = cards
     .map(
       (c) =>
@@ -109,10 +131,9 @@ function select(i) {
   selected =
     ((i % state.cards.length) + state.cards.length) % state.cards.length;
   detail();
-  sceneUpdate(false);
+  show(selected);
 }
-$("prev").onclick = () => select(selected - 1);
-$("next").onclick = () => select(selected + 1);
+
 $("search").oninput = renderRows;
 $("sort").onchange = renderRows;
 $("currency").onclick = () => {
@@ -211,9 +232,9 @@ $("cardForm").onsubmit = (e) => {
   if (linkedPrice) c.pricing = linkedPrice;
   if (editing) state.cards = state.cards.map((x) => (x.id === editing ? c : x));
   else state.cards.push(c);
+  selected = state.cards.indexOf(c);
   $("editor").close();
   render();
-  sceneUpdate(true);
 };
 $("rows").onclick = (e) => {
   let id = e.target.dataset.edit;
@@ -223,7 +244,6 @@ $("rows").onclick = (e) => {
     state.cards = state.cards.filter((c) => c.id !== id);
     selected = Math.max(0, Math.min(selected, state.cards.length - 1));
     render();
-    sceneUpdate(true);
   }
 };
 $("autoFx").onchange = () => {
@@ -307,7 +327,7 @@ $("restoreFile").onchange = async (e) => {
       state = { ...s, trades: s.trades ?? [] };
       selected = 0;
       render();
-      sceneUpdate(true);
+
       void updateFX();
       void pricing.refresh();
     }
@@ -363,41 +383,6 @@ function valid(s) {
         )))
   );
 }
-function fallback() {
-  const host = $("vault");
-  $("vaultStatus").textContent = "CSS 3D / OFFLINE READY";
-  host.replaceChildren();
-  const frame = document.createElement("div");
-  frame.className = "css-vault";
-  host.append(frame);
-  if (!state.cards.length) {
-    frame.textContent =
-      "Your vault is empty. Add a card or restore a private backup.";
-    return;
-  }
-  for (
-    let i = Math.max(0, selected - 2);
-    i <= Math.min(state.cards.length - 1, selected + 2);
-    i++
-  ) {
-    const c = state.cards[i],
-      d = i - selected,
-      b = document.createElement("button");
-    b.className = "css-slab";
-    b.style.setProperty("--offset", d);
-    b.style.zIndex = 5 - Math.abs(d);
-    b.setAttribute("aria-label", `${c.name} ${c.grade}`);
-    b.innerHTML = `<small>TRICARD / VAULT</small><strong>${esc(c.name)}</strong><span>${esc(c.grade)}</span><div class="art">${esc(c.name.slice(0, 1))}</div><small>COLLECTOR RECORD</small>`;
-    if (c.photo && /^data:image\/(jpeg|png|webp);base64,/i.test(c.photo)) {
-      const im = document.createElement("img");
-      im.src = c.photo;
-      im.alt = c.name;
-      b.querySelector(".art").replaceChildren(im);
-    }
-    b.onclick = () => select(i);
-    frame.append(b);
-  }
-}
 function renderTrades() {
   const a = (state.trades ??= []);
   $("tradeRows").innerHTML =
@@ -442,7 +427,7 @@ const pricing = bindPricing({
   changed: render,
 });
 render();
-fallback();
+
 async function updateFX() {
   const original = state;
   $("fxStatus").textContent =
@@ -476,194 +461,40 @@ async function updateFX() {
 void updateFX();
 setInterval(updateFX, 6 * 60 * 60 * 1000);
 void pricing.refresh();
-async function init3D() {
-  try {
-    const T = await import(
-      "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
-    );
-    const host = $("vault"),
-      renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    host.replaceChildren(renderer.domElement);
-    const scene = new T.Scene(),
-      camera = new T.PerspectiveCamera(40, 1, 0.1, 100);
-    camera.position.set(0, 2.1, 10);
-    camera.lookAt(0, 0, 0);
-    scene.add(new T.AmbientLight(0xffffff, 2));
-    const light = new T.DirectionalLight(0xffdba5, 3);
-    light.position.set(4, 6, 8);
-    scene.add(light);
-    let slabs = [],
-      target = 0,
-      angle = 0,
-      drag = false,
-      startX = 0,
-      startAngle = 0,
-      moved = false;
-    const group = new T.Group();
-    scene.add(group);
-    function texture(c) {
-      const cn = document.createElement("canvas");
-      cn.width = 512;
-      cn.height = 768;
-      const x = cn.getContext("2d");
-      let g = x.createLinearGradient(0, 0, 512, 768);
-      g.addColorStop(0, "#35233f");
-      g.addColorStop(1, "#130f18");
-      x.fillStyle = g;
-      x.fillRect(0, 0, 512, 768);
-      x.strokeStyle = "#e4bd76";
-      x.lineWidth = 5;
-      x.strokeRect(18, 18, 476, 732);
-      x.fillStyle = "#f1d3a0";
-      x.font = "bold 26px sans-serif";
-      x.fillText("TRICARD / VAULT", 42, 58);
-      x.font = "bold 38px sans-serif";
-      x.fillText(c.name.slice(0, 21), 42, 115);
-      x.font = "25px sans-serif";
-      x.fillText(c.grade, 42, 155);
-      x.fillStyle = "#b79aba";
-      x.font = "19px sans-serif";
-      x.fillText("COLLECTOR RECORD", 42, 718);
-      if (c.photo && /^data:image\//.test(c.photo)) {
-        const im = new Image();
-        im.onload = () => {
-          const r = Math.min(420 / im.width, 500 / im.height);
-          x.drawImage(
-            im,
-            (512 - im.width * r) / 2,
-            180,
-            im.width * r,
-            im.height * r,
-          );
-          tex.needsUpdate = true;
-        };
-        im.src = c.photo;
-      } else {
-        x.strokeStyle = "#aa7db4";
-        for (let i = 0; i < 6; i++) {
-          x.beginPath();
-          x.ellipse(
-            256,
-            420,
-            90 + i * 15,
-            155 - i * 12,
-            i * 0.6,
-            0,
-            Math.PI * 2,
-          );
-          x.stroke();
-        }
-        x.fillStyle = "#e7c889";
-        x.font = "bold 70px serif";
-        x.textAlign = "center";
-        x.fillText(c.name.slice(0, 1), 256, 444);
-        x.textAlign = "left";
-      }
-      const tex = new T.CanvasTexture(cn);
-      tex.colorSpace = T.SRGBColorSpace;
-      return tex;
+
+$("quickAdd").onclick = () => edit();
+for (const element of document.querySelectorAll("[data-analysis]"))
+  element.onclick = () => $("analysis").showModal();
+for (const dialog of document.querySelectorAll("dialog")) {
+  const close = $("closeTemplate").content.firstElementChild.cloneNode(true);
+  close.onclick = () => dialog.close();
+  dialog.prepend(close);
+  for (const label of dialog.querySelectorAll("label:not([for])")) {
+    const input = label.nextElementSibling;
+    if (input?.name && !label.querySelector("input")) {
+      input.id ||= dialog.id + "-" + input.name;
+      label.htmlFor = input.id;
     }
-    function build() {
-      for (const m of slabs) {
-        group.remove(m);
-        m.geometry.dispose();
-        for (const mat of m.material) {
-          mat.map?.dispose();
-          mat.dispose();
-        }
-      }
-      slabs = [];
-      state.cards.forEach((c, i) => {
-        const mat = () =>
-          new T.MeshStandardMaterial({
-            color: 0x665568,
-            metalness: 0.5,
-            roughness: 0.32,
-          });
-        const face = new T.MeshStandardMaterial({
-          map: texture(c),
-          roughness: 0.48,
-          metalness: 0.08,
-        });
-        const mesh = new T.Mesh(new T.BoxGeometry(1.62, 2.55, 0.14), [
-          mat(),
-          mat(),
-          mat(),
-          mat(),
-          face,
-          mat(),
-        ]);
-        mesh.userData.index = i;
-        slabs.push(mesh);
-        group.add(mesh);
-      });
-      target = selected;
-      angle = selected;
-    }
-    sceneUpdate = (rebuild) => {
-      if (rebuild) build();
-      target = selected;
-    };
-    build();
-    $("vaultStatus").textContent = "3D ACTIVE";
-    const resize = () => {
-      let w = Math.max(1, host.clientWidth),
-        h = Math.max(1, host.clientHeight);
-      renderer.setSize(w, h);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-    };
-    new ResizeObserver(resize).observe(host);
-    resize();
-    const ray = new T.Raycaster(),
-      pointer = new T.Vector2();
-    renderer.domElement.addEventListener("pointerdown", (e) => {
-      drag = true;
-      moved = false;
-      startX = e.clientX;
-      startAngle = angle;
-      renderer.domElement.setPointerCapture(e.pointerId);
-    });
-    renderer.domElement.addEventListener("pointermove", (e) => {
-      if (drag) {
-        const dx = e.clientX - startX;
-        if (Math.abs(dx) > 5) moved = true;
-        if (moved) angle = startAngle - dx / 100;
-      }
-    });
-    renderer.domElement.addEventListener("pointerup", (e) => {
-      drag = false;
-      if (moved) {
-        select(Math.round(angle));
-        return;
-      }
-      let r = renderer.domElement.getBoundingClientRect();
-      pointer.set(
-        ((e.clientX - r.left) / r.width) * 2 - 1,
-        (-(e.clientY - r.top) / r.height) * 2 + 1,
-      );
-      ray.setFromCamera(pointer, camera);
-      const hit = ray.intersectObjects(slabs)[0];
-      if (hit) select(hit.object.userData.index);
-    });
-    renderer.domElement.addEventListener("pointercancel", () => {
-      drag = false;
-    });
-    renderer.setAnimationLoop(() => {
-      if (!drag) angle += (target - angle) * 0.09;
-      for (let i = 0; i < slabs.length; i++) {
-        let d = i - angle;
-        const m = slabs[i];
-        m.position.set(d * 1.86, 0, -Math.abs(d) * 0.52);
-        m.rotation.y = Math.max(-0.75, Math.min(0.75, -d * 0.23));
-        m.visible = Math.abs(d) < 4.5;
-      }
-      renderer.render(scene, camera);
-    });
-  } catch (e) {
-    $("vaultStatus").textContent = "2D FALLBACK";
-    fallback();
   }
 }
-init3D();
+$("privacy").onclick = () => {
+  const hidden = document.body.classList.toggle("private");
+  $("privacy").setAttribute("aria-pressed", String(hidden));
+  $("privacy").setAttribute(
+    "aria-label",
+    hidden ? "Show values" : "Hide values",
+  );
+};
+document.addEventListener("click", (event) => {
+  if (!event.target.closest("summary"))
+    document.querySelector("details").open = false;
+});
+function updateNavigation() {
+  for (const link of document.querySelectorAll("nav a")) {
+    if (link.hash === (location.hash || "#overview"))
+      link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+}
+window.addEventListener("hashchange", updateNavigation);
+updateNavigation();

@@ -1,0 +1,9 @@
+{
+  "name": "tricard-terminal",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --check site/app.js && node --test tests/*.test.js",
+    "deploy": "npm test && node deploy.mjs"
+  }
+}

@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Tricard Terminal</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0b0b0e;
+        --panel: #141317;
+        --line: #30292e;
+        --gold: #e1bd79;
+        --muted: #aaa4ae;
+        --wine: #76273e;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: #f3eff2;
+        font:
+          14px system-ui,
+          sans-serif;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+        padding: 22px 5%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+      }
+      header b {
+        letter-spacing: 3px;
+        color: var(--gold);
+      }
+      small,
+      .muted {
+        color: var(--muted);
+      }
+      main {
+        max-width: 1440px;
+        margin: auto;
+        padding: 28px 5%;
+      }
+      h1 {
+        font-size: clamp(30px, 5vw, 54px);
+        margin: 8px 0 14px;
+        letter-spacing: -2px;
+      }
+      h2 {
+        font-size: 17px;
+        margin: 0 0 16px;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        border: 1px solid #51434b;
+        border-radius: 6px;
+        background: #201b21;
+        color: #fff;
+        padding: 10px;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--gold);
+      }
+      button.primary {
+        background: var(--wine);
+        border-color: #ac546e;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid var(--gold);
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin: 24px 0;
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 20px;
+      }
+      .metric strong {
+        display: block;
+        font-size: clamp(21px, 3vw, 34px);
+        margin: 8px 0;
+        color: var(--gold);
+        font-variant-numeric: tabular-nums;
+      }
+      .split {
+        display: grid;
+        grid-template-columns: 1.7fr 1fr;
+        gap: 14px;
+        margin-bottom: 14px;
+      }
+      #vault {
+        height: 400px;
+        position: relative;
+        overflow: hidden;
+        background: radial-gradient(ellipse at center, #382238, #0b0b0f 70%);
+        border-radius: 8px;
+        touch-action: none;
+      }
+      #vault canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .toolbar {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin: 12px 0;
+      }
+      .toolbar input {
+        flex: 1;
+        min-width: 140px;
+      }
+      .tablewrap {
+        overflow: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        min-width: 700px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 13px 8px;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        color: var(--muted);
+        font-weight: 500;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+      td button {
+        padding: 6px 10px;
+      }
+      .bar {
+        height: 7px;
+        background: #322b33;
+        border-radius: 4px;
+        overflow: hidden;
+        margin: 8px 0 17px;
+      }
+      .bar span {
+        display: block;
+        background: linear-gradient(90deg, #76273e, #e1bd79);
+        height: 100%;
+      }
+      .line {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 12px 0;
+      }
+      .tag {
+        border: 1px solid #73566a;
+        border-radius: 20px;
+        padding: 5px 10px;
+        color: #e6c8d6;
+        font-size: 11px;
+      }
+      dialog {
+        background: #171319;
+        color: white;
+        border: 1px solid #6c5362;
+        border-radius: 12px;
+        width: min(480px, 94vw);
+        padding: 24px;
+      }
+      dialog::backdrop {
+        background: #000b;
+      }
+      label {
+        display: block;
+        color: var(--muted);
+        margin: 10px 0 4px;
+      }
+      dialog input,
+      dialog select {
+        width: 100%;
+      }
+      #detail {
+        line-height: 1.7;
+      }
+      .note {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+      #photoPreview {
+        max-width: 100%;
+        max-height: 200px;
+        display: none;
+        margin: 10px 0;
+      }
+      .footer {
+        margin: 20px 0;
+        color: var(--muted);
+      }
+      @media (max-width: 850px) {
+        .metrics {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .split {
+          grid-template-columns: 1fr;
+        }
+        #vault {
+          height: 330px;
+        }
+      }
+      @media (max-width: 420px) {
+        main {
+          padding: 15px;
+        }
+        header {
+          padding: 15px;
+        }
+        .panel {
+          padding: 12px;
+        }
+      }
+      a {
+        color: var(--gold);
+      }
+      .css-vault {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        perspective: 1000px;
+        padding: 20px;
+        text-align: center;
+      }
+      .css-slab {
+        position: absolute;
+        width: min(38%, 170px);
+        height: 75%;
+        max-height: 285px;
+        border: 2px solid #d0b27b;
+        border-radius: 12px;
+        background: linear-gradient(145deg, #36233f, #100e15);
+        box-shadow:
+          0 18px 30px #0009,
+          inset 0 0 0 4px #ffffff12;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        gap: 5px;
+        padding: 12px;
+        transform: translateX(calc(var(--offset) * 70%))
+          translateZ(calc(-45px * max(var(--offset), calc(-1 * var(--offset)))))
+          rotateY(calc(var(--offset) * -24deg));
+        transition: transform 0.3s;
+      }
+      .css-slab strong {
+        font-size: clamp(12px, 2vw, 18px);
+      }
+      .css-slab .art {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        display: grid;
+        place-items: center;
+        font: bold 64px Georgia;
+        color: #e1bd79;
+        background: radial-gradient(ellipse, #704575, #21182b);
+        border-radius: 6px;
+        overflow: hidden;
+      }
+      .art img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      .css-slab small {
+        font-size: 9px;
+      }
+      .note a {
+        color: var(--gold);
+      }
+      dialog {
+        max-height: 90vh;
+        overflow: auto;
+      }
+      .lookup {
+        margin-block: 1rem;
+        padding: 12px;
+      }
+      .lookup [hidden] {
+        display: none;
+      }
+      .lookup .note {
+        margin-bottom: 0;
+        min-height: 1.2em;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <b>TRICARD / TERMINAL</b>
+        <div><small>PRIVATE COLLECTION MANAGEMENT</small></div>
+      </div>
+      <span class="tag">CARD LADDER PRICING</span>
+    </header>
+    <main>
+      <small>01 / OVERVIEW</small>
+      <h1>Your collection, in focus.</h1>
+      <div class="muted">
+        Collector portfolio · SGD base currency ·
+        <span id="fxStatus">Saved rate</span>
+      </div>
+      <div class="toolbar">
+        <button id="currency">Display USD</button
+        ><button id="settings">Portfolio settings</button
+        ><button id="export">Export CSV</button
+        ><button id="backup">Backup JSON</button
+        ><button id="restore">Restore JSON</button
+        ><input id="restoreFile" type="file" accept="application/json" hidden />
+      </div>
+      <section class="metrics">
+        <div class="panel metric">
+          <small>COLLECTION VALUE</small><strong id="total"></strong
+          ><small>Working estimates</small>
+        </div>
+        <div class="panel metric">
+          <small>LIQUIDATION SCENARIO</small><strong id="liquid"></strong
+          ><small id="discountLabel"></small>
+        </div>
+        <div class="panel metric">
+          <small>EST. NET WORTH</small><strong id="nw"></strong
+          ><small>Includes cash and debt</small>
+        </div>
+        <div class="panel metric">
+          <small>KNOWN COST P&L</small><strong id="pnl"></strong
+          ><small id="costCoverage"></small>
+        </div>
+      </section>
+      <div class="split">
+        <section class="panel">
+          <div class="line">
+            <h2>02 / Three.js vault</h2>
+            <span class="tag" id="vaultStatus">Loading 3D</span>
+          </div>
+          <div id="vault">
+            <div id="fallback" style="padding: 24px">Loading vault…</div>
+          </div>
+          <div class="toolbar">
+            <button id="prev">Previous</button><button id="next">Next</button
+            ><small>Drag to rotate · tap a slab to inspect</small>
+          </div>
+          <div id="detail"></div>
+        </section>
+        <section class="panel">
+          <h2>03 / Risk allocation</h2>
+          <div id="risk"></div>
+          <hr style="border: 0; border-top: 1px solid var(--line)" />
+          <h2>Valuation controls</h2>
+          <label for="discount">Liquidation haircut</label
+          ><input
+            type="range"
+            min="0"
+            max="60"
+            value="20"
+            id="discount"
+            style="width: 100%"
+          />
+          <div id="scenario" class="note"></div>
+          <p class="note">
+            Linked estimates use Card Ladder via CardOS. Edit a value to keep
+            your own estimate. Haircuts exclude fees and taxes.
+          </p>
+        </section>
+      </div>
+      <section class="panel">
+        <div class="line">
+          <h2>04 / Inventory</h2>
+          <button class="primary" id="add">+ Add card</button
+          ><small id="refreshStatus" role="status"></small>
+        </div>
+        <div class="toolbar">
+          <input
+            id="search"
+            placeholder="Search card, grade or certification"
+          /><select id="sort">
+            <option value="value">Highest value</option>
+            <option value="name">Card name</option>
+            <option value="grade">Grade</option>
+          </select>
+        </div>
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Card / set</th>
+                <th>Grade</th>
+                <th>Cert</th>
+                <th>Value</th>
+                <th>Cost</th>
+                <th>Source / date</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="panel" style="margin-top: 14px">
+        <div class="line">
+          <h2>05 / Trade journal</h2>
+          <button id="tradeAdd" class="primary">+ Record trade</button>
+        </div>
+        <p class="note">
+          Independent trade notes. Recording a trade does not change inventory
+          or net worth.
+        </p>
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Trade</th>
+                <th>Outgoing</th>
+                <th>Incoming</th>
+                <th>Estimated P&amp;L</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="tradeRows"></tbody>
+          </table>
+        </div>
+      </section>
+      <p class="footer">
+        Inventory stays in this browser. Export a JSON backup before changing
+        devices.
+      </p>
+    </main>
+    <dialog id="editor">
+      <form id="cardForm">
+        <h2 id="editorTitle">Add card</h2>
+        <div class="panel lookup">
+          <label for="grader">Grader</label>
+          <select id="grader">
+            <option>PSA</option>
+            <option>CGC</option>
+            <option>BGS</option>
+          </select>
+          <label for="cert">Certification number</label>
+          <input
+            id="cert"
+            placeholder="Enter or paste a cert number"
+            name="cert"
+            autofocus
+            inputmode="numeric"
+            autocomplete="off"
+          />
+          <div class="toolbar">
+            <button type="button" id="lookupCert">Check price</button>
+          </div>
+          <div id="pricingUnlock" hidden>
+            <label for="pricingKey">Pricing access key</label>
+            <input id="pricingKey" type="password" autocomplete="off" />
+            <div class="toolbar">
+              <button type="button" id="unlockPricing">
+                Unlock and look up
+              </button>
+            </div>
+          </div>
+          <p class="note" id="pricingStatus" role="status"></p>
+        </div>
+        <label>Card name</label><input name="name" required /><label
+          >Set / variant</label
+        ><input name="set" /><label>Grade / condition</label
+        ><input name="grade" required /><label>Market value (SGD)</label
+        ><input name="value" type="number" min="0" step=".01" required /><label
+          >Purchase cost (SGD, optional)</label
+        ><input name="cost" type="number" min="0" step=".01" /><label
+          >Source / valuation notes</label
+        ><input name="source" /><label>Valuation date</label
+        ><input name="date" type="date" /><label>Card photo (optional)</label
+        ><input id="photo" type="file" accept="image/*" /><img
+          id="photoPreview"
+          alt="Card photo"
+        />
+        <p class="note">Photos stay in this browser.</p>
+        <div class="toolbar">
+          <button class="primary" type="submit">Save card</button
+          ><button type="button" id="cancel">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="prefs">
+      <form id="prefsForm">
+        <h2>Portfolio settings</h2>
+        <label>Bank SGD</label
+        ><input name="bank" type="number" min="0" step=".01" required /><label
+          >Cash SGD</label
+        ><input name="cash" type="number" min="0" step=".01" required /><label
+          >Debt SGD</label
+        ><input name="debt" type="number" min="0" step=".01" required /><label
+          ><input type="checkbox" id="autoFx" style="width: auto" /> Use daily
+          exchange rate</label
+        ><label>SGD per USD</label
+        ><input name="fx" type="number" min=".01" step="any" required />
+        <div class="toolbar">
+          <button class="primary">Save settings</button
+          ><button type="button" id="closePrefs">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="tradeDialog">
+      <form id="tradeForm">
+        <h2>Record trade</h2>
+        <label>Description</label><input name="label" required /><label
+          >Date</label
+        ><input name="date" type="date" required /><label
+          >Outgoing estimated value SGD (including cash)</label
+        ><input
+          name="outgoing"
+          type="number"
+          min="0"
+          step=".01"
+          required
+        /><label>Incoming estimated value SGD</label
+        ><input name="incoming" type="number" min="0" step=".01" required />
+        <p class="note">Journal only; no changes to net worth or inventory.</p>
+        <div class="toolbar">
+          <button class="primary">Save trade</button
+          ><button type="button" id="tradeCancel">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

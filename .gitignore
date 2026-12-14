@@ -1,0 +1,10 @@
+.env*
+.dev.vars*
+.wrangler/
+node_modules/
+*.zip
+*.csv
+*.pem
+*.key
+*inventory*.json
+*backup*.json
